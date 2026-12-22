@@ -78,3 +78,4 @@ async def create_booking(booking: BookingCreate, notify: bool = Body(default=Tru
     return {'booking': booking, 'notify': notify}
 
 
+# Git practice
