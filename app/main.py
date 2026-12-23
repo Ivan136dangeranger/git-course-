@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from fastapi import FastAPI, HTTPException, Query, Path, Body
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class PropertyCreate(BaseModel):
@@ -18,6 +18,18 @@ class BookingCreate(BaseModel):
     check_in: date
     check_out: date
     guests_count: int = Field(gt=0)
+
+    @model_validator(mode="after")
+    def validate_dates(self):
+        if self.check_out <= self.check_in:
+            raise ValueError(
+                "Check-out must be after check-in"
+            )
+        if self.check_in < date.today():
+            raise ValueError('Заезд не может быть в прошлом')
+
+        return self
+
 
 
 
@@ -75,7 +87,10 @@ async def create_property(property_data: PropertyCreate):
 
 @app.post('/bookings/')
 async def create_booking(booking: BookingCreate, notify: bool = Body(default=True)):
-    return {'booking': booking, 'notify': notify}
+    for prop in properties:
+        if prop['id'] == booking.property_id:
+            return {'booking': booking, 'notify': notify}
 
+    raise HTTPException(status_code=404, detail='Такого объекта нет')
 
 # Git practice
